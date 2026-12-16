@@ -1554,3 +1554,6 @@ PlumeCase_Fuji_Air/runs/base_20260422_130248_pid1835073/base/restart_checkpoint/
 PTC/PlumeCase_Brodowicz_Air_resolution_100/runs/base_20260331_151809_pid981778/base/isolines.pvd
 PTC/PlumeCase_Brodowicz_Air_resolution_100/runs/base_20260331_151809_pid981778/base/isolines.pvsm
 PTC/PlumeCase_Brodowicz_Air_resolution_100/runs/base_20260331_151809_pid981778/base/isolines/isolines_0.vtp
+data/.DS_Store
+.gitignore
+.gitignore
