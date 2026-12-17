@@ -2026,6 +2026,7 @@ def abs_version(
 def main():
     # Parse command line arguments
     argparser = argparse.ArgumentParser(description="Heated Laminar Plume Simulation")
+    argparser.add_argument("--experiments-json", default=EXPERIMENTS_JSON_PATH)
     argparser.add_argument(
         "--experiment-index",
         type=int,
@@ -2141,7 +2142,7 @@ def main():
     args.experiment_index = max(0, args.experiment_index)
 
     experiment_list = parser(
-        experiments_json_path=EXPERIMENTS_JSON_PATH,
+        experiments_json_path=args.experiments_json,
         schema_json_path=SCHEMA_JSON_PATH,
     )
     experiment = experiment_list[args.experiment_index]

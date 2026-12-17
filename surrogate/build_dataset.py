@@ -191,7 +191,7 @@ def main(argv=None):
         schema_json,
     )
     default_sampling = dict(registry.get("sampling", {}))
-    input_blocks, target_blocks, case_blocks, index_blocks = [], [], [], []
+    input_blocks, target_blocks, case_blocks, family_blocks, index_blocks = [], [], [], [], []
     checkpoint_paths, checkpoint_steps = [], []
 
     for ordinal, case in enumerate(registry["cases"]):
@@ -210,6 +210,8 @@ def main(argv=None):
         input_blocks.append(inputs)
         target_blocks.append(targets)
         case_blocks.append(np.full(per_case_count, case_id, dtype="U%d" % max(1, len(case_id))))
+        family = str(case.get("family", case_id))
+        family_blocks.append(np.full(per_case_count, family, dtype=f"U{max(1, len(family))}"))
         index_blocks.append(np.full(per_case_count, experiment_index, dtype=np.int64))
         checkpoint_paths.append(checkpoint)
         checkpoint_steps.append(int(metadata.get("step", -1)))
@@ -225,6 +227,7 @@ def main(argv=None):
         inputs=np.concatenate(input_blocks),
         targets=np.concatenate(target_blocks),
         case_id=np.concatenate(case_blocks),
+        family=np.concatenate(family_blocks),
         experiment_index=np.concatenate(index_blocks),
         input_names=INPUT_NAMES,
         target_names=TARGET_NAMES,
