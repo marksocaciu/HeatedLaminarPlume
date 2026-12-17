@@ -1646,7 +1646,7 @@ def run_post_abe_continuation_transient(
             break
 
         is_steady, max_drift = _statistically_steady(history)
-        if is_steady:
+        if is_steady and stop_at_step is None:
             status = "statistically_steady"
             print0(
                 f"Transient stopping criterion satisfied: statistically steady "

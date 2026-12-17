@@ -27,9 +27,24 @@ enclosure boundary conditions apply throughout this campaign.
 
 ## Running and sampling on Linux
 
-Run these commands from the Linux checkout after transferring the updated
-`main.py`, `surrogate/campaign.py` and `surrogate/build_dataset.py`. Activate
-the legacy FEniCS environment and make Gmsh available on the path.
+Run these commands from the updated Linux checkout with legacy FEniCS, Gmsh
+and Open MPI available. Start with a fresh campaign directory for the ABE runs.
+
+```bash
+python -m surrogate.campaign plume-campaign-abe prepare
+python -m surrogate.campaign plume-campaign-abe run deschamps_10x10cm \
+  --formulation abe --mpi-ranks 12 --steps 6500
+```
+
+Both stages use `mpirun --use-hwthread-cpus -np 12`. The transient stage
+saves a checkpoint at absolute accepted step 6500, then the runner starts
+steady Newton from that checkpoint. Change `6500` to choose another handoff.
+If steady Newton needs a later transient state, repeat the run command
+with a higher step target and `--resume`. Reuse the same formulation.
+Keep ABE and base results in separate training datasets because their
+nondimensional velocities use different reference scales.
+
+The earlier base/serial workflow remains available with these commands.
 
 ```bash
 python -c 'import fenics, meshio; print(fenics.__version__)'

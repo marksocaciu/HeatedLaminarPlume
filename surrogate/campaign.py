@@ -82,11 +82,22 @@ def steady_ready(root, case):
         return any("Direct steady Newton converged=True," in line for line in stream)
 
 
-def run_case(root, case, steps, resume):
+def run_case(root, case, steps, resume, formulation, mpi_ranks):
     run_root = root / "runs" / case["case_id"]
     run_root.mkdir(parents=True, exist_ok=resume)
-    command = [
-        sys.executable, "-u", str(PROJECT / "main.py"), "--formulation", "base",
+    settings_path = run_root / "solver-settings.json"
+    if settings_path.is_file():
+        previous_formulation = json.loads(settings_path.read_text())["formulation"]
+    else:
+        # Older campaign runs used the base formulation.
+        previous_formulation = "base" if (run_root / "solve.log").exists() else formulation
+    if previous_formulation != formulation:
+        raise RuntimeError(f"{run_root} used {previous_formulation}. Choose a fresh campaign for {formulation}.")
+    write_json(settings_path, {"formulation": formulation, "mpi_ranks": mpi_ranks})
+
+    launcher = ["mpirun", "--use-hwthread-cpus", "-np", str(mpi_ranks)] if mpi_ranks > 1 else []
+    command = launcher + [
+        sys.executable, "-u", str(PROJECT / "main.py"), "--formulation", formulation,
         "--experiments-json", str(root / "experiments.json"),
         "--experiment-index", str(case["experiment_index"]),
         "--existing-run-root", str(run_root),
@@ -118,6 +129,9 @@ def run_case(root, case, steps, resume):
 
 def registry(root):
     ready = [case for case in cases_at(root) if steady_ready(root, case)]
+    for case in ready:
+        settings = (root / case["checkpoint_dir"]).parents[1] / "solver-settings.json"
+        case["formulation"] = json.loads(settings.read_text())["formulation"] if settings.is_file() else "base"
     write_json(root / "converged.json", {
         "experiments_json": "experiments.json",
         "schema_json": os.path.relpath(PROJECT / "experiments.schema.json", root),
@@ -133,7 +147,9 @@ def main():
     subcommands.add_parser("prepare")
     run = subcommands.add_parser("run")
     run.add_argument("case_id", nargs="+")
-    run.add_argument("--steps", type=int, required=True)
+    run.add_argument("--steps", type=int, required=True, help="Absolute accepted transient step for the steady handoff")
+    run.add_argument("--formulation", choices=("base", "abe"), default="base")
+    run.add_argument("--mpi-ranks", type=int, default=1, help="MPI process count for both solver stages")
     run.add_argument("--resume", action="store_true")
     subcommands.add_parser("registry")
     args = parser.parse_args()
@@ -144,11 +160,13 @@ def main():
         cases = {row["case_id"]: row for row in cases_at(root)}
         if any(case_id not in cases for case_id in args.case_id) or args.steps <= 0:
             parser.error("Provide a case ID from plan.json and a positive step count.")
+        if args.mpi_ranks <= 0:
+            parser.error("--mpi-ranks must be positive.")
         failed = []
         for case_id in args.case_id:
             print(f"Solving {case_id}", flush=True)
             try:
-                run_case(root, cases[case_id], args.steps, args.resume)
+                run_case(root, cases[case_id], args.steps, args.resume, args.formulation, args.mpi_ranks)
             except (OSError, RuntimeError, subprocess.CalledProcessError) as error:
                 print(f"{case_id}: {error}", file=sys.stderr)
                 failed.append(case_id)
